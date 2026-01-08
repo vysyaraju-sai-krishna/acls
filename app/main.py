@@ -12,8 +12,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-# from app.core.handlers import register_exception_handlers
-from app.routers import schemas
+from app.core.handlers import register_exception_handlers
+from app.router import topics, acls, schemas
 
 
 @asynccontextmanager
@@ -45,29 +45,29 @@ app.add_middleware(
 )
 
 # Register exception handlers
-# register_exception_handlers(app)
+register_exception_handlers(app)
 
 # Register routers
 # app.include_router(topics.router, prefix="/topics", tags=["Topics"])
 # app.include_router(acls.router, prefix="/acls", tags=["ACLs"])
-app.include_router(schemas.router, prefix="/schemas", tags=["Schemas"])
+# app.include_router(schemas.router, prefix="/schemas", tags=["Schemas"])
 
 
-# @app.get("/health", tags=["Health"])
-# async def health_check():
-#     """Health check endpoint."""
-#     return {
-#         "status": "healthy",
-#         "service": settings.app_name,
-#         "version": "1.0.0"
-#     }
+@app.get("/health", tags=["Health"])
+async def health_check():
+    """Health check endpoint."""
+    return {
+        "status": "healthy",
+        "service": settings.app_name,
+        "version": "1.0.0"
+    }
 
 
 @app.get("/", tags=["Root"])
 async def root():
     """Root endpoint with API information."""
     return {
-        "message": f"Welcome ",
+        "message": f"Welcome to {settings.app_name}",
         "docs": "/docs",
         "health": "/health"
     }

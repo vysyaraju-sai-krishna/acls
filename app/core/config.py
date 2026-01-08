@@ -1,73 +1,138 @@
+"""
+Configuration Layer - Multi-Cluster Support & Authentication
+
+Supports:
+- Multiple Kafka clusters with named configurations
+- Authentication protocols: PLAINTEXT, SASL_PLAIN, SASL_SSL, OAUTHBEARER
+- Schema Registry configuration
+"""
+
 import json
 from typing import Optional
-from pydantic import field_validator 
-from pydantic_core.core_schema import NoneSchema
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
-class KafkaClusterConfigs:
-    #Configurations for Kafka Cluster
+class KafkaClusterConfig:
+    """Configuration for a single Kafka cluster."""
+    
     def __init__(
         self,
-        name:str,
-        boostrap_servers:str,
+        name: str,
+        bootstrap_servers: str,
+        security_protocol: str = "PLAINTEXT",
         sasl_mechanism: Optional[str] = None,
         sasl_username: Optional[str] = None,
-        sasl_password: Optional[str] = None
+        sasl_password: Optional[str] = None,
     ):
         self.name = name
-        self.boostrap_servers = boostrap_servers
-        self.boostrap_servers = boostrap_servers
+        self.bootstrap_servers = bootstrap_servers
+        self.security_protocol = security_protocol
         self.sasl_mechanism = sasl_mechanism
         self.sasl_username = sasl_username
         self.sasl_password = sasl_password
-
+    
     def to_kafka_config(self) -> dict:
-        # Convert to Kafka config format
+        """Convert to confluent-kafka compatible config dict."""
         config = {
-           "bootstrap.servers": self.boostrap_servers,
-           "security.protocol": self.security_protocol
+            "bootstrap.servers": self.bootstrap_servers,
+            "security.protocol": self.security_protocol,
         }
+        
         if self.sasl_mechanism:
-            config["sasl.mechanisms"] = self.sasl_mechanism
-
+            config["sasl.mechanism"] = self.sasl_mechanism
+        
         if self.sasl_username and self.sasl_password:
             config["sasl.username"] = self.sasl_username
             config["sasl.password"] = self.sasl_password
         
         return config
 
+
 class Settings(BaseSettings):
-    #Application Settings
-
-    app_name:str = "Kafka Admin API"
-    app_debug:bool = False
-
-    #default Kafka Cluster Configurations
-    kafka_bootstrap_servers:str = "anstakeover1.infra.alephys.com:9095"
-    kafka_security_protocol:str = "SASL_PLAINTEXT"
-    kafka_sasl_mechanism: Optional[str] = "PLAIN"
-    kafka_sasl_username: Optional[str] = "gireesh"
-    kafka_sasl_password: Optional[str] = "4lph@123"
-
+    """Application settings with environment variable support."""
+    
+    # Application
+    app_name: str = "Kafka Admin Service"
+    app_debug: bool = False
+    
+    # Default Kafka Cluster
+    kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_security_protocol: str = "PLAINTEXT"
+    kafka_sasl_mechanism: Optional[str] = None
+    kafka_sasl_username: Optional[str] = None
+    kafka_sasl_password: Optional[str] = None
+    
+    # Multi-Cluster Configuration (JSON string)
+    kafka_clusters: Optional[str] = None
+    
+    # Schema Registry
+    schema_registry_url: str = "http://localhost:8081"
+    schema_registry_username: Optional[str] = None
+    schema_registry_password: Optional[str] = None
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
         extra = "ignore"
-
-    def get_default_cluster(self) -> KafkaClusterConfigs:
-        #getting the default kafka cluster configurations
-        return KafkaClusterConfigs(
+    
+    def get_default_cluster(self) -> KafkaClusterConfig:
+        """Get the default Kafka cluster configuration."""
+        return KafkaClusterConfig(
             name="default",
-            boostrap_servers=self.kafka_bootstrap_servers,
+            bootstrap_servers=self.kafka_bootstrap_servers,
             security_protocol=self.kafka_security_protocol,
             sasl_mechanism=self.kafka_sasl_mechanism,
             sasl_username=self.kafka_sasl_username,
-            sasl_password=self.kafka_sasl_password
+            sasl_password=self.kafka_sasl_password,
         )
+    
+    def get_cluster(self, name: str = "default") -> KafkaClusterConfig:
+        """Get a named cluster configuration."""
+        if name == "default" or not self.kafka_clusters:
+            return self.get_default_cluster()
+        
+        try:
+            clusters = json.loads(self.kafka_clusters)
+            if name in clusters:
+                cluster_config = clusters[name]
+                return KafkaClusterConfig(
+                    name=name,
+                    bootstrap_servers=cluster_config.get("bootstrap_servers", ""),
+                    security_protocol=cluster_config.get("security_protocol", "PLAINTEXT"),
+                    sasl_mechanism=cluster_config.get("sasl_mechanism"),
+                    sasl_username=cluster_config.get("sasl_username"),
+                    sasl_password=cluster_config.get("sasl_password"),
+                )
+        except json.JSONDecodeError:
+            pass
+        
+        return self.get_default_cluster()
+    
+    def list_clusters(self) -> list[str]:
+        """List all available cluster names."""
+        clusters = ["default"]
+        
+        if self.kafka_clusters:
+            try:
+                parsed = json.loads(self.kafka_clusters)
+                clusters.extend(parsed.keys())
+            except json.JSONDecodeError:
+                pass
+        
+        return clusters
+    
+    def get_schema_registry_config(self) -> dict:
+        """Get Schema Registry configuration."""
+        config = {"url": self.schema_registry_url}
+        
+        if self.schema_registry_username and self.schema_registry_password:
+            config["basic.auth.user.info"] = (
+                f"{self.schema_registry_username}:{self.schema_registry_password}"
+            )
+        
+        return config
 
 
+# Global settings instance
 settings = Settings()
-
-
-
