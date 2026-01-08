@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.handlers import register_exception_handlers
-from app.router import topics, acls, schemas
+from app.routers import topics, acls, schemas
 
 
 @asynccontextmanager
