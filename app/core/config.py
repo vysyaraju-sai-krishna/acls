@@ -57,11 +57,11 @@ class Settings(BaseSettings):
     app_debug: bool = False
     
     # Default Kafka Cluster
-    kafka_bootstrap_servers: str = "localhost:9092"
-    kafka_security_protocol: str = "PLAINTEXT"
-    kafka_sasl_mechanism: Optional[str] = None
-    kafka_sasl_username: Optional[str] = None
-    kafka_sasl_password: Optional[str] = None
+    kafka_bootstrap_servers: str = "pavannode1.infra.alephys.com:11092,pavannode2.infra.alephys.com:11092,pavannode3.infra.alephys.com:11092"
+    kafka_security_protocol: str = "SASL_PLAINTEXT"
+    kafka_sasl_mechanism: Optional[str] = "PLAIN"
+    kafka_sasl_username: Optional[str] = "admin"
+    kafka_sasl_password: Optional[str] = "admin-secret"
     
     # Multi-Cluster Configuration (JSON string)
     kafka_clusters: Optional[str] = None

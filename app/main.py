@@ -49,7 +49,7 @@ register_exception_handlers(app)
 
 # Register routers
 # app.include_router(topics.router, prefix="/topics", tags=["Topics"])
-# app.include_router(acls.router, prefix="/acls", tags=["ACLs"])
+app.include_router(acls.router, prefix="/acls", tags=["ACLs"])
 # app.include_router(schemas.router, prefix="/schemas", tags=["Schemas"])
 
 
