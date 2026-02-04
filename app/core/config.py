@@ -48,6 +48,17 @@ class KafkaClusterConfig:
         
         return config
 
+# this is exactly what confluent-kafka expects 
+# {
+#   "bootstrap.servers": "...",
+#   "security.protocol": "...",
+#   "sasl.mechanism": "...",
+#   "sasl.username": "...",
+#   "sasl.password": "..."
+# }
+
+
+
 
 class Settings(BaseSettings):
     """Application settings with environment variable support."""
@@ -57,7 +68,7 @@ class Settings(BaseSettings):
     app_debug: bool = False
     
     # Default Kafka Cluster
-    kafka_bootstrap_servers: str = "pavannode1.infra.alephys.com:11092,pavannode2.infra.alephys.com:11092,pavannode3.infra.alephys.com:11092"
+    kafka_bootstrap_servers: str = "sainode1.infra.alephys.com:11092,sainode2.infra.alephys.com:11092,sainode3.infra.alephys.com:11092"
     kafka_security_protocol: str = "SASL_PLAINTEXT"
     kafka_sasl_mechanism: Optional[str] = "PLAIN"
     kafka_sasl_username: Optional[str] = "admin"
