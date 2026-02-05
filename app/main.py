@@ -8,12 +8,27 @@ This service provides a REST API for managing Kafka clusters including:
 """
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from typing import Dict, Any
+from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.handlers import register_exception_handlers
+from app.core.ldap_auth import ldap_authenticator
 from app.routers import topics, acls, schemas
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    message: str
+    username: str
+    groups: list
+    authenticated: bool
 
 
 @asynccontextmanager
@@ -61,6 +76,26 @@ async def health_check():
         "service": settings.app_name,
         "version": "1.0.0"
     }
+
+
+@app.post("/login", response_model=LoginResponse, tags=["Authentication"])
+async def login(login_request: LoginRequest):
+    """
+    Login endpoint using JSON body to verify LDAP credentials
+    """
+    try:
+        user_info = ldap_authenticator.authenticate(login_request.username, login_request.password)
+        return LoginResponse(
+            message="Login successful",
+            username=user_info["username"],
+            groups=user_info["groups"],
+            authenticated=True
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(e)
+        )
 
 
 @app.get("/", tags=["Root"])

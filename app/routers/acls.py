@@ -5,6 +5,9 @@ from fastapi import APIRouter, HTTPException, Query
 from app.services.kafka_admin import kafka_admin_service
 from app.core.exceptions import AclError, KafkaConnectionError,AclPermissionDeniedError,AclNotFoundError
 from app.schemas.acls import AclResponse, ResourceType, AclOperation, AclPermissionType,PatternType
+from app.core.dependencies import verify_credentials
+from fastapi import Depends
+from typing import Dict, Any
  
 router = APIRouter()
  
@@ -15,6 +18,7 @@ async def list_acls(
     resource_type: ResourceType | None = Query(None, description="Filter by resource type"),
     resource_name: str | None = Query(None, description="Filter by resource name"),
     principal: str | None = Query(None, description="Filter by principal"),
+    user_info: Dict[str, Any] = Depends(verify_credentials),
 ):
  
     try:
@@ -58,7 +62,8 @@ async def create_acl(
     principal: str,
     operation: AclOperation,
     permission_type: AclPermissionType,
-    cluster: str = Query("default", description="Cluster identifier")
+    cluster: str = Query("default", description="Cluster identifier"),
+    user_info: Dict[str, Any] = Depends(verify_credentials),
 ):
     try:
         print("resource_type", resource_type)
@@ -122,7 +127,9 @@ async def delete_acl(
     resource_name:str,
     principal: str,
     operation: AclOperation,
-    permission_type:AclPermissionType):
+    permission_type:AclPermissionType,
+    user_info: Dict[str, Any] = Depends(verify_credentials)
+):
  
     try:
         print("resource_type", resource_type)

@@ -3,7 +3,7 @@ Configuration Layer - Multi-Cluster Support & Authentication
 
 Supports:
 - Multiple Kafka clusters with named configurations
-- Authentication protocols: PLAINTEXT, SASL_PLAIN, SASL_SSL, OAUTHBEARER
+- Authentication protocols: PLAINTEXT, SASL_PLAIN, SASL_SSL, OAUTHBEARER, LDAP
 - Schema Registry configuration
 """
 
@@ -81,6 +81,17 @@ class Settings(BaseSettings):
     schema_registry_url: str = "http://localhost:8081"
     schema_registry_username: Optional[str] = None
     schema_registry_password: Optional[str] = None
+
+    # LDAP Configuration
+    ldap_provider_url: str
+    ldap_bind_dn: str
+    ldap_bind_password: str
+    ldap_user_search_base: str
+    ldap_group_search_base: str
+    ldap_user_name_attribute: str = "uid"
+    ldap_group_object_class: str = "posixgroup"
+    ldap_group_name_attribute: str = "cn"
+    ldap_timeout: int = 3
     
     class Config:
         env_file = ".env"
