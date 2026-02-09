@@ -32,7 +32,7 @@ from app.core.exceptions import (
     KafkaAdminError,
     AclError,
 )
-#from app.schemas.topics import TopicResponse, TopicDetailResponse
+from app.schemas.topics import TopicResponse, TopicDetailResponse
 from app.schemas.acls import (
     AclResponse,
     ResourceType,
@@ -66,174 +66,174 @@ class KafkaAdminService:
     
     # ==================== TOPIC OPERATIONS ====================
     
-    # async def list_topics(
-    #     self,
-    #     cluster: str = "default",
-    #     include_internal: bool = False,
-    # ) -> list[str]:
-    #     """List all topics in the cluster."""
-    #     client = self._get_client(cluster)
+    async def list_topics(
+        self,
+        cluster: str = "default",
+        include_internal: bool = False,
+    ) -> list[str]:
+        """List all topics in the cluster."""
+        client = self._get_client(cluster)
         
-    #     def _list():
-    #         metadata = client.list_topics(timeout=10)
-    #         topics = list(metadata.topics.keys())
-    #         if not include_internal:
-    #             topics = [t for t in topics if not t.startswith("_")]
-    #         return sorted(topics)
+        def _list():
+            metadata = client.list_topics(timeout=10)
+            topics = list(metadata.topics.keys())
+            if not include_internal:
+                topics = [t for t in topics if not t.startswith("_")]
+            return sorted(topics)
         
-    #     return await self._run_in_executor(_list)
+        return await self._run_in_executor(_list)
     
-    # async def get_topic(
-    #     self,
-    #     name: str,
-    #     cluster: str = "default",
-    # ) -> TopicDetailResponse:
-    #     """Get detailed information about a topic."""
-    #     client = self._get_client(cluster)
+    async def get_topic(
+        self,
+        name: str,
+        cluster: str = "default",
+    ) -> TopicDetailResponse:
+        """Get detailed information about a topic."""
+        client = self._get_client(cluster)
         
-    #     def _get():
-    #         metadata = client.list_topics(topic=name, timeout=10)
+        def _get():
+            metadata = client.list_topics(topic=name, timeout=10)
             
-    #         if name not in metadata.topics:
-    #             raise TopicNotFoundError(f"Topic '{name}' not found")
+            if name not in metadata.topics:
+                raise TopicNotFoundError(f"Topic '{name}' not found")
             
-    #         topic_metadata = metadata.topics[name]
-    #         partitions = [
-    #             {
-    #                 "id": p.id,
-    #                 "leader": p.leader,
-    #                 "replicas": list(p.replicas),
-    #                 "isrs": list(p.isrs),
-    #             }
-    #             for p in topic_metadata.partitions.values()
-    #         ]
+            topic_metadata = metadata.topics[name]
+            partitions = [
+                {
+                    "id": p.id,
+                    "leader": p.leader,
+                    "replicas": list(p.replicas),
+                    "isrs": list(p.isrs),
+                }
+                for p in topic_metadata.partitions.values()
+            ]
             
-    #         # Get topic configuration
-    #         resource = ConfigResource(KafkaResourceType.TOPIC, name)
-    #         futures = client.describe_configs([resource])
-    #         config = {}
-    #         for res, future in futures.items():
-    #             try:
-    #                 conf = future.result()
-    #                 config = {k: v.value for k, v in conf.items()}
-    #             except Exception:
-    #                 pass
+            # Get topic configuration
+            resource = ConfigResource(KafkaResourceType.TOPIC, name)
+            futures = client.describe_configs([resource])
+            config = {}
+            for res, future in futures.items():
+                try:
+                    conf = future.result()
+                    config = {k: v.value for k, v in conf.items()}
+                except Exception:
+                    pass
             
-    #         return TopicDetailResponse(
-    #             name=name,
-    #             num_partitions=len(partitions),
-    #             replication_factor=len(partitions[0]["replicas"]) if partitions else 1,
-    #             partitions=partitions,
-    #             config=config,
-    #         )
+            return TopicDetailResponse(
+                name=name,
+                num_partitions=len(partitions),
+                replication_factor=len(partitions[0]["replicas"]) if partitions else 1,
+                partitions=partitions,
+                config=config,
+            )
         
-    #     return await self._run_in_executor(_get)
+        return await self._run_in_executor(_get)
     
-    # async def create_topic(
-    #     self,
-    #     name: str,
-    #     num_partitions: int = 1,
-    #     replication_factor: int = 1,
-    #     config: Optional[dict] = None,
-    #     cluster: str = "default",
-    # ) -> TopicResponse:
-    #     """Create a new topic."""
-    #     client = self._get_client(cluster)
+    async def create_topic(
+        self,
+        name: str,
+        num_partitions: int = 1,
+        replication_factor: int = 1,
+        config: Optional[dict] = None,
+        cluster: str = "default",
+    ) -> TopicResponse:
+        """Create a new topic."""
+        client = self._get_client(cluster)
         
-    #     def _create():
-    #         new_topic = NewTopic(
-    #             name,
-    #             num_partitions=num_partitions,
-    #             replication_factor=replication_factor,
-    #             config=config or {},
-    #         )
+        def _create():
+            new_topic = NewTopic(
+                name,
+                num_partitions=num_partitions,
+                replication_factor=replication_factor,
+                config=config or {},
+            )
             
-    #         futures = client.create_topics([new_topic])
+            futures = client.create_topics([new_topic])
             
-    #         for topic, future in futures.items():
-    #             try:
-    #                 future.result()
-    #             except Exception as e:
-    #                 if "already exists" in str(e).lower():
-    #                     raise TopicAlreadyExistsError(f"Topic '{name}' already exists")
-    #                 raise KafkaAdminError(f"Failed to create topic: {e}")
+            for topic, future in futures.items():
+                try:
+                    future.result()
+                except Exception as e:
+                    if "already exists" in str(e).lower():
+                        raise TopicAlreadyExistsError(f"Topic '{name}' already exists")
+                    raise KafkaAdminError(f"Failed to create topic: {e}")
             
-    #         return TopicResponse(
-    #             name=name,
-    #             num_partitions=num_partitions,
-    #             replication_factor=replication_factor,
-    #             message=f"Topic '{name}' created successfully",
-    #         )
+            return TopicResponse(
+                name=name,
+                num_partitions=num_partitions,
+                replication_factor=replication_factor,
+                message=f"Topic '{name}' created successfully",
+            )
         
-    #     return await self._run_in_executor(_create)
+        return await self._run_in_executor(_create)
     
-    # async def alter_topic(
-    #     self,
-    #     name: str,
-    #     num_partitions: Optional[int] = None,
-    #     config: Optional[dict] = None,
-    #     cluster: str = "default",
-    # ) -> TopicResponse:
-    #     """Alter topic configuration or partitions."""
-    #     client = self._get_client(cluster)
+    async def alter_topic(
+        self,
+        name: str,
+        num_partitions: Optional[int] = None,
+        config: Optional[dict] = None,
+        cluster: str = "default",
+    ) -> TopicResponse:
+        """Alter topic configuration or partitions."""
+        client = self._get_client(cluster)
         
-    #     def _alter():
-    #         # Check topic exists
-    #         metadata = client.list_topics(topic=name, timeout=10)
-    #         if name not in metadata.topics:
-    #             raise TopicNotFoundError(f"Topic '{name}' not found")
+        def _alter():
+            # Check topic exists
+            metadata = client.list_topics(topic=name, timeout=10)
+            if name not in metadata.topics:
+                raise TopicNotFoundError(f"Topic '{name}' not found")
             
-    #         current_partitions = len(metadata.topics[name].partitions)
+            current_partitions = len(metadata.topics[name].partitions)
             
-    #         # Increase partitions if requested
-    #         if num_partitions and num_partitions > current_partitions:
-    #             new_parts = NewPartitions(name, num_partitions)
-    #             futures = client.create_partitions([new_parts])
-    #             for topic, future in futures.items():
-    #                 try:
-    #                     future.result()
-    #                 except Exception as e:
-    #                     raise KafkaAdminError(f"Failed to alter partitions: {e}")
+            # Increase partitions if requested
+            if num_partitions and num_partitions > current_partitions:
+                new_parts = NewPartitions(name, num_partitions)
+                futures = client.create_partitions([new_parts])
+                for topic, future in futures.items():
+                    try:
+                        future.result()
+                    except Exception as e:
+                        raise KafkaAdminError(f"Failed to alter partitions: {e}")
             
-    #         # Update configuration
-    #         if config:
-    #             resource = ConfigResource(KafkaResourceType.TOPIC, name, config)
-    #             futures = client.alter_configs([resource])
-    #             for res, future in futures.items():
-    #                 try:
-    #                     future.result()
-    #                 except Exception as e:
-    #                     raise KafkaAdminError(f"Failed to alter config: {e}")
+            # Update configuration
+            if config:
+                resource = ConfigResource(KafkaResourceType.TOPIC, name, config)
+                futures = client.alter_configs([resource])
+                for res, future in futures.items():
+                    try:
+                        future.result()
+                    except Exception as e:
+                        raise KafkaAdminError(f"Failed to alter config: {e}")
             
-    #         return TopicResponse(
-    #             name=name,
-    #             num_partitions=num_partitions or current_partitions,
-    #             replication_factor=1,  # Cannot change replication factor
-    #             message=f"Topic '{name}' altered successfully",
-    #         )
+            return TopicResponse(
+                name=name,
+                num_partitions=num_partitions or current_partitions,
+                replication_factor=1,  # Cannot change replication factor
+                message=f"Topic '{name}' altered successfully",
+            )
         
-    #     return await self._run_in_executor(_alter)
+        return await self._run_in_executor(_alter)
     
-    # async def delete_topic(
-    #     self,
-    #     name: str,
-    #     cluster: str = "default",
-    # ) -> None:
-    #     """Delete a topic."""
-    #     client = self._get_client(cluster)
+    async def delete_topic(
+        self,
+        name: str,
+        cluster: str = "default",
+    ) -> None:
+        """Delete a topic."""
+        client = self._get_client(cluster)
         
-    #     def _delete():
-    #         futures = client.delete_topics([name])
+        def _delete():
+            futures = client.delete_topics([name])
             
-    #         for topic, future in futures.items():
-    #             try:
-    #                 future.result()
-    #             except Exception as e:
-    #                 if "does not exist" in str(e).lower():
-    #                     raise TopicNotFoundError(f"Topic '{name}' not found")
-    #                 raise KafkaAdminError(f"Failed to delete topic: {e}")
+            for topic, future in futures.items():
+                try:
+                    future.result()
+                except Exception as e:
+                    if "does not exist" in str(e).lower():
+                        raise TopicNotFoundError(f"Topic '{name}' not found")
+                    raise KafkaAdminError(f"Failed to delete topic: {e}")
         
-    #     await self._run_in_executor(_delete)
+        await self._run_in_executor(_delete)
     
     # ==================== ACL OPERATIONS ====================
     

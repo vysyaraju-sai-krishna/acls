@@ -9,6 +9,7 @@ Supports:
 
 import json
 from typing import Optional
+from urllib.parse import quote_plus
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
@@ -93,10 +94,37 @@ class Settings(BaseSettings):
     ldap_group_name_attribute: str = "cn"
     ldap_timeout: int = 3
     
+    
+    # Database Configuration (PostgreSQL)
+    postgres_server: str = "localhost"
+    postgres_user: str = "postgres"
+    postgres_password: str = "postgres"
+    postgres_db: str = "kafka_admin"
+    postgres_port: int = 5432
+
+
+    # Admin Users
+    admin_users: str = "admin"
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
         extra = "ignore"
+
+    @property
+    def get_admin_users(self) -> list[str]:
+        """Get list of admin users."""
+        if not self.admin_users:
+            return ["admin"]
+        return [u.strip() for u in self.admin_users.split(",")]
+
+    @property
+    def sqlalchemy_database_uri(self) -> str:
+        """Construct SQLAlchemy database URI for PostgreSQL."""
+        return (
+            f"postgresql+psycopg2://{quote_plus(self.postgres_user)}:{quote_plus(self.postgres_password)}"
+            f"@{self.postgres_server}:{self.postgres_port}/{self.postgres_db}"
+        )
     
     def get_default_cluster(self) -> KafkaClusterConfig:
         """Get the default Kafka cluster configuration."""
